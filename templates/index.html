@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer & ATS Optimizer | Premium Resume Reviewer</title>
+    <meta name="description" content="Optimize your resume for applicant tracking systems (ATS). Upload your PDF resume, paste a job description, and get instant skill detection, suggestions, and scores.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header fade-in">
+            <div class="logo">
+                <span class="logo-accent">ATS</span>Analyzer
+            </div>
+            <p class="subtitle">Optimize your resume against recruiters' algorithms instantly</p>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Panel: Uploader Form -->
+            <section class="panel-left">
+                <div class="glass-card upload-card fade-in">
+                    <h2 class="card-title">Upload & Compare</h2>
+                    
+                    <form id="analyzeForm" action="{{ url_for('analyze') }}" method="POST" enctype="multipart/form-data">
+                        <!-- Dropzone -->
+                        <div class="drop-zone" id="pdfDropZone">
+                            <span class="drop-zone-prompt">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="upload-icon">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <span class="drop-text">Drag & drop your PDF resume here</span>
+                                <span class="drop-or">or</span>
+                                <span class="btn-browse">Browse Files</span>
+                            </span>
+                            <input type="file" name="resume" id="resumeFile" class="drop-zone-input" accept=".pdf">
+                        </div>
+                        
+                        <div id="fileInfo" class="file-info hidden">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="file-pdf-icon">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                            </svg>
+                            <span id="fileNameDisplay" class="file-name-text">filename.pdf</span>
+                            <button type="button" id="removeFileBtn" class="remove-file-btn" title="Remove file">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                            </button>
+                        </div>
+                        
+                        <!-- Client-side Error Display -->
+                        <div id="clientError" class="form-error hidden"></div>
+
+                        <!-- Job Description Textarea -->
+                        <div class="jd-section">
+                            <label for="jobDescription" class="form-label">
+                                Job Description <span class="label-optional">(Optional)</span>
+                            </label>
+                            <textarea id="jobDescription" name="job_description" placeholder="Paste the job description here to compare your resume's keyword overlap and analyze role-specific fit..." rows="6" class="form-textarea"></textarea>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" id="submitBtn" class="btn btn-primary btn-block">
+                            Analyze Resume
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Right Panel: History of Analyses -->
+            <section class="panel-right">
+                <div class="glass-card history-card fade-in">
+                    <h2 class="card-title">Recent Analyses</h2>
+                    
+                    {% if history %}
+                        <div class="history-list" id="historyList">
+                            {% for item in history %}
+                                <div class="history-item">
+                                    <div class="history-info">
+                                        <h3 class="history-file" title="{{ item.filename }}">{{ item.filename }}</h3>
+                                        <div class="history-meta">
+                                            <span>{{ item.analysis_date }}</span>
+                                            <span class="meta-dot">&middot;</span>
+                                            <span>{{ item.word_count }} words</span>
+                                        </div>
+                                        <div class="history-badges">
+                                            <span class="badge badge-skill">Skills: {{ item.skill_match }}%</span>
+                                            <span class="badge badge-jd">JD Match: {{ item.jd_match }}%</span>
+                                        </div>
+                                    </div>
+                                    <div class="history-score-col">
+                                        <div class="history-score-box {% if item.ats_score >= 80 %}score-high{% elif item.ats_score >= 60 %}score-mid{% else %}score-low{% endif %}">
+                                            <span class="score-val">{{ item.ats_score }}</span>
+                                            <span class="score-lbl">ATS</span>
+                                        </div>
+                                        <div class="history-actions">
+                                            <a href="{{ url_for('result', analysis_id=item.id) }}" class="btn-history-view" title="View details">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                    <circle cx="12" cy="12" r="3"></circle>
+                                                </svg>
+                                            </a>
+                                            <a href="{{ url_for('export', analysis_id=item.id) }}" class="btn-history-dl" title="Download report PDF">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                                </svg>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-history">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="empty-icon">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <p>No past analyses found. Start by uploading a resume.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Processing Overlay Modal -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <h3>Analyzing Resume...</h3>
+            <p>Scanning PDF structure, running skill match algorithms, and calculating ATS readiness scores.</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATS Analysis Results | AI Resume Analyzer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+
+    <div class="app-container">
+        <!-- Header Actions -->
+        <div class="results-header fade-in">
+            <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Analyze Another
+            </a>
+            
+            <div class="header-filename-container">
+                <span class="file-label">Resume Analyzed:</span>
+                <span class="file-name" title="{{ filename }}">{{ filename }}</span>
+            </div>
+            
+            <a href="{{ url_for('export', analysis_id=analysis_id) }}" class="btn btn-primary btn-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Export PDF Report
+            </a>
+        </div>
+
+        <!-- Dashboard Layout Grid -->
+        <main class="results-grid">
+            
+            <!-- Left Panel: Scores & Grades -->
+            <section class="results-left">
+                <!-- Score Ring Card -->
+                <div class="glass-card score-card flex-center fade-in">
+                    <div class="score-visualization">
+                        <svg class="progress-ring" width="200" height="200">
+                            <circle class="progress-ring-circle-bg" stroke="#1f2937" stroke-width="12" fill="transparent" r="85" cx="100" cy="100" />
+                            <circle class="progress-ring-circle" stroke="url(#scoreGradient)" stroke-width="12" fill="transparent" r="85" cx="100" cy="100" 
+                                    stroke-dasharray="534" stroke-dashoffset="{{ 534 - (534 * results.ats_score / 100) }}" />
+                            <defs>
+                                <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#06b6d4" />
+                                    <stop offset="100%" stop-color="#8b5cf6" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="score-display">
+                            <span class="score-number">{{ results.ats_score }}</span>
+                            <span class="score-max">/100</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grade-box">
+                        <span class="grade-label">Resume Grade</span>
+                        <span class="grade-value {% if results.grade.startswith('A') %}grade-a{% elif results.grade == 'B' %}grade-b{% elif results.grade == 'C' %}grade-c{% else %}grade-d{% endif %}">
+                            {{ results.grade }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Transparent Score Breakdown -->
+                <div class="glass-card breakdown-card fade-in">
+                    <h2 class="section-title">Score Breakdown</h2>
+                    <div class="breakdown-list">
+                        
+                        <div class="breakdown-item">
+                            <div class="breakdown-info">
+                                <span class="breakdown-name">Skill Match</span>
+                                <span class="breakdown-score">{{ results.metrics.skill_score }} <span class="score-denominator">/ 30</span></span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar skill-bar" style="width: {{ (results.metrics.skill_score / 30) * 100 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="breakdown-item">
+                            <div class="breakdown-info">
+                                <span class="breakdown-name">JD Match <small class="nlp-tag">TF-IDF</small></span>
+                                <span class="breakdown-score">{{ results.metrics.jd_score }} <span class="score-denominator">/ 30</span></span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar jd-bar" style="width: {{ (results.metrics.jd_score / 30) * 100 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="breakdown-item">
+                            <div class="breakdown-info">
+                                <span class="breakdown-name">Resume Sections</span>
+                                <span class="breakdown-score">{{ results.metrics.section_score }} <span class="score-denominator">/ 20</span></span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar section-bar" style="width: {{ (results.metrics.section_score / 20) * 100 }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="breakdown-item">
+                            <div class="breakdown-info">
+                                <span class="breakdown-name">ATS Readiness</span>
+                                <span class="breakdown-score">{{ results.metrics.ats_readiness_score }} <span class="score-denominator">/ 20</span></span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar readiness-bar" style="width: {{ (results.metrics.ats_readiness_score / 20) * 100 }}%"></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Stats Summary -->
+                <div class="glass-card stats-card fade-in">
+                    <h2 class="section-title">Resume Metadata</h2>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-lbl">Length</span>
+                            <span class="stat-num">{{ results.statistics.word_count }}</span>
+                            <span class="stat-desc">words</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-lbl">Skills</span>
+                            <span class="stat-num">{{ results.statistics.skills_count }}</span>
+                            <span class="stat-desc">detected</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-lbl">Sections</span>
+                            <span class="stat-num">{{ results.statistics.sections_found }}</span>
+                            <span class="stat-desc">out of 7</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-lbl">JD Match</span>
+                            <span class="stat-num">{% if results.statistics.has_jd %}Active{% else %}Default{% endif %}</span>
+                            <span class="stat-desc">mode</span>
+                        </div>
+                    </div>
+                    
+                    <div class="word-count-meter-section">
+                        <div class="meter-labels">
+                            <span class="meter-text">Word Count Check</span>
+                            <span class="meter-val-text">
+                                {% if results.statistics.word_count < 450 %}Too Short{% elif results.statistics.word_count <= 800 %}Ideal (450-800 words){% else %}Too Long{% endif %}
+                            </span>
+                        </div>
+                        <div class="meter-track">
+                            <div class="meter-pointer {% if results.statistics.word_count < 450 %}pointer-low{% elif results.statistics.word_count <= 800 %}pointer-ideal{% else %}pointer-high{% endif %}"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Right Panel: Findings, Strengths, Weaknesses, Suggestions -->
+            <section class="results-right">
+                
+                <!-- Strength Meter Grid (Parallel lists) -->
+                <div class="glass-card strength-card fade-in">
+                    <h2 class="card-title">Resume Strength Meter</h2>
+                    
+                    <div class="strength-columns">
+                        <!-- Strengths Column -->
+                        <div class="strength-col green-col">
+                            <h3 class="col-title">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="col-icon">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
+                                Strengths
+                            </h3>
+                            {% if results.strengths %}
+                                <ul class="strength-list">
+                                    {% for str in results.strengths %}
+                                        <li>{{ str }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="empty-list-text">No notable strengths identified. Work on weak areas to build core strengths.</p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Weak Areas Column -->
+                        <div class="strength-col red-col">
+                            <h3 class="col-title">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="col-icon">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                                Weak Areas
+                            </h3>
+                            {% if results.weak_areas %}
+                                <ul class="strength-list">
+                                    {% for weak in results.weak_areas %}
+                                        <li>{{ weak }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="empty-list-text">Excellent! No major weak areas detected in formatting or essential sections.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Categorized Skills Found -->
+                <div class="glass-card skills-match-card fade-in">
+                    <h2 class="card-title">Skills Categorization</h2>
+                    <div class="skills-category-grid">
+                        {% for cat, skills in results.matched_skills.items() %}
+                            <div class="skill-category-box">
+                                <h3 class="category-name">{{ cat }}</h3>
+                                {% if skills %}
+                                    <div class="skill-chips-container">
+                                        {% for skill in skills %}
+                                            <span class="skill-chip">{{ skill }}</span>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <span class="no-skills-msg">None detected</span>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- ═══════════════════════════════════════════ -->
+                <!-- AI / NLP Insights Section -->
+                <!-- ═══════════════════════════════════════════ -->
+                <div class="glass-card ai-insights-card fade-in">
+                    <div class="ai-header">
+                        <div class="ai-header-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="card-title" style="margin:0">AI &amp; NLP Insights</h2>
+                            <p class="ai-subtitle">Powered by TF-IDF Cosine Similarity &amp; Naïve Bayes Classifier</p>
+                        </div>
+                    </div>
+
+                    <!-- Row 1: Semantic Fit + Domain Prediction -->
+                    <div class="ai-top-row">
+
+                        <!-- Semantic Fit Gauge -->
+                        <div class="ai-sub-card semantic-fit-card">
+                            <h3 class="ai-sub-title">Semantic JD Fit</h3>
+                            <div class="semantic-gauge-wrap">
+                                <div class="semantic-gauge-track">
+                                    <div class="semantic-gauge-fill"
+                                         style="width: {{ results.ml_insights.cosine_similarity }}%;
+                                                background: {% if results.ml_insights.cosine_similarity >= 70 %}linear-gradient(90deg,#10b981,#34d399){% elif results.ml_insights.cosine_similarity >= 45 %}linear-gradient(90deg,#f59e0b,#fbbf24){% else %}linear-gradient(90deg,#ef4444,#f87171){% endif %}">
+                                    </div>
+                                </div>
+                                <div class="semantic-pct {% if results.ml_insights.cosine_similarity >= 70 %}pct-green{% elif results.ml_insights.cosine_similarity >= 45 %}pct-yellow{% else %}pct-red{% endif %}">
+                                    {{ results.ml_insights.cosine_similarity }}%
+                                </div>
+                            </div>
+                            <p class="semantic-verdict">
+                                {% if results.ml_insights.cosine_similarity >= 70 %}
+                                    <span class="verdict-badge badge-green">Strong Match</span> — Your language closely mirrors the Job Description.
+                                {% elif results.ml_insights.cosine_similarity >= 45 %}
+                                    <span class="verdict-badge badge-yellow">Moderate Match</span> — Consider mirroring more of the JD's phrasing.
+                                {% elif results.statistics.has_jd %}
+                                    <span class="verdict-badge badge-red">Weak Match</span> — Significant vocabulary gap. Rephrase using JD keywords.
+                                {% else %}
+                                    <span class="verdict-badge badge-yellow">No JD Provided</span> — Upload a Job Description for semantic analysis.
+                                {% endif %}
+                            </p>
+                        </div>
+
+                        <!-- NB Domain Prediction -->
+                        <div class="ai-sub-card domain-predict-card">
+                            <h3 class="ai-sub-title">Domain Prediction
+                                <span class="algo-badge">Naïve Bayes</span>
+                            </h3>
+                            <div class="nb-primary-domain">{{ results.ml_insights.nb_predicted_domain }}</div>
+                            {% if results.ml_insights.nb_probabilities %}
+                            <div class="nb-probs">
+                                {% for domain, prob in results.ml_insights.nb_probabilities.items() %}
+                                <div class="nb-prob-row">
+                                    <span class="nb-domain-name">{{ domain }}</span>
+                                    <div class="nb-bar-track">
+                                        <div class="nb-bar-fill" style="width: {{ prob }}%"></div>
+                                    </div>
+                                    <span class="nb-prob-pct">{{ prob }}%</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+
+                    <!-- Row 2: Domain Keyword Scoring (honest, transparent) -->
+                    <div class="ai-sub-card domain-scoring-card">
+                        <h3 class="ai-sub-title">Domain Keyword Strength
+                            <span class="algo-badge badge-secondary">Keyword Density</span>
+                        </h3>
+                        <p class="ai-sub-desc">Percentage of domain-specific keyword hits across all detected domain signals.</p>
+                        <div class="domain-bars">
+                            {% for domain, score in results.ml_insights.domain_scores.items() %}
+                            <div class="domain-bar-row">
+                                <span class="domain-bar-label">{{ domain }}</span>
+                                <div class="domain-bar-track">
+                                    <div class="domain-bar-fill {% if domain == results.ml_insights.primary_domain %}domain-bar-primary{% endif %}"
+                                         style="width: {{ score }}%"></div>
+                                </div>
+                                <span class="domain-bar-pct">{{ score }}%</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <p class="primary-domain-note">
+                            Primary Domain: <strong class="primary-tag">{{ results.ml_insights.primary_domain }}</strong>
+                            ({{ results.ml_insights.domain_confidence }}% of keyword signals)
+                        </p>
+                    </div>
+
+                    <!-- Row 3: Skill Gap Analysis -->
+                    {% if results.statistics.has_jd and results.skill_gap.jd_skills_found %}
+                    <div class="ai-sub-card skill-gap-card">
+                        <h3 class="ai-sub-title">Skill Gap Analysis
+                            <span class="algo-badge badge-red-soft">JD vs Resume</span>
+                        </h3>
+                        <p class="ai-sub-desc">
+                            {{ results.skill_gap.jd_skills_found | length }} skills detected in JD &nbsp;&bull;&nbsp;
+                            {{ results.skill_gap.resume_has | length }} matched &nbsp;&bull;&nbsp;
+                            <strong>{{ results.skill_gap.critical_missing | length }} missing</strong>
+                            &nbsp;|&nbsp; Gap: <span class="gap-pct {% if results.skill_gap.gap_percentage > 50 %}gap-high{% elif results.skill_gap.gap_percentage > 25 %}gap-med{% else %}gap-low{% endif %}">{{ results.skill_gap.gap_percentage }}%</span>
+                        </p>
+                        <div class="gap-columns">
+                            <div class="gap-col">
+                                <h4 class="gap-col-title gap-have-title">✓ You Have</h4>
+                                <div class="gap-chips">
+                                    {% for skill in results.skill_gap.resume_has %}
+                                    <span class="gap-chip have-chip">{{ skill }}</span>
+                                    {% endfor %}
+                                    {% if not results.skill_gap.resume_has %}
+                                    <span class="no-items-text">None matched</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="gap-col">
+                                <h4 class="gap-col-title gap-miss-title">✗ Missing from JD</h4>
+                                <div class="gap-chips">
+                                    {% for skill in results.skill_gap.critical_missing %}
+                                    <span class="gap-chip miss-chip">{{ skill }}</span>
+                                    {% endfor %}
+                                    {% if not results.skill_gap.critical_missing %}
+                                    <span class="no-items-text">None — great coverage!</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                </div>
+                <!-- ═══════════════════════════════════════════ -->
+
+                <!-- Missing Keywords -->
+                <div class="glass-card keywords-card fade-in">
+                    <h2 class="card-title">Missing Job Keywords</h2>
+                    <p class="keywords-intro-text">
+                        {% if results.statistics.has_jd %}
+                            These keywords are present in the Job Description but were not found in your resume. Consider incorporating them naturally.
+                        {% else %}
+                            These are standard ATS-relevant professional keywords missing from your resume.
+                        {% endif %}
+                    </p>
+                    {% if results.missing_keywords %}
+                        <div class="missing-chips-container">
+                            {% for keyword in results.missing_keywords %}
+                                <span class="missing-chip">{{ keyword }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="all-matched-celebration">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="celebrate-icon">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            <span>Perfect match! No missing keywords found.</span>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Actionable Suggestions -->
+                <div class="glass-card suggestions-card fade-in">
+                    <h2 class="card-title">Improvement Suggestions</h2>
+                    {% if results.suggestions %}
+                        <div class="suggestions-timeline">
+                            {% for suggestion in results.suggestions %}
+                                <div class="suggestion-item">
+                                    <div class="suggestion-bullet"></div>
+                                    <p class="suggestion-text">{{ suggestion }}</p>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-suggestions">
+                            <p>Fantastic job! Your resume meets all evaluated ATS criteria and has no critical areas for improvement.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+            </section>
+        </main>
+    </div>
+</body>
+</html>
